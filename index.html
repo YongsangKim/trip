@@ -728,7 +728,7 @@ function legLinksHtml(fromKey,toKey,mode){
    var km=mode==="driving"?"car":(mode==="transit"?"traffic":"walk");
    var nm=mode==="driving"?"car":(mode==="transit"?"public":"walk");
    var ku="https://map.kakao.com/link/by/"+km+"/"+enc(fn)+","+fa[0]+","+fa[1]+"/"+enc(tn)+","+ta[0]+","+ta[1];
-   var nu="nmap://route/"+nm+"?slat="+fa[0]+"&slng="+fa[1]+"&sname="+enc(fn)+"&dlat="+ta[0]+"&dlng="+ta[1]+"&dname="+enc(tn)+"&appname="+enc("https://yongsangkim.github.io/fukuoka/");
+   var nu="nmap://route/"+nm+"?slat="+fa[0]+"&slng="+fa[1]+"&sname="+enc(fn)+"&dlat="+ta[0]+"&dlng="+ta[1]+"&dname="+enc(tn)+"&appname="+enc("https://yongsangkim.github.io/trip/");
    return '<span class="legbtns"><a href="'+ku+'" target="_blank" rel="noopener">카카오 ↗</a><a href="'+nu+'">네이버 ↗</a></span>';
   }
   return '<a href="https://map.kakao.com/link/search/'+enc(tn)+'" target="_blank" rel="noopener">카카오 검색 ↗</a>';
