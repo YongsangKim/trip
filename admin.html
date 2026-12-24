@@ -37,7 +37,8 @@ header p{margin:4px 0 0;color:#aab0b8;font-size:12.5px}
 label.f{display:block;margin-bottom:8px;font-size:12.5px;color:var(--sub);font-weight:600}
 label.f input,label.f textarea,label.f select{display:block;width:100%;margin-top:3px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 10px;font-size:14px;font-family:inherit}
 label.f textarea{resize:vertical;min-height:68px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px;align-items:end}
+label.f input,label.f select{height:42px}label.f select{padding-left:6px}
 .itemcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
 .itemhead{display:flex;align-items:center;gap:6px}
 .itemhead .tm{font-size:12px;font-weight:700;background:var(--line);padding:2px 7px;border-radius:6px;white-space:nowrap}
