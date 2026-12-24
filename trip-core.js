@@ -262,6 +262,32 @@ function headerView(h,t){
  return{badge:[x.badge_city||"",s&&e?nightsDays(s,e):""].filter(Boolean).join(" "),who:(s?fmtRange(s,e):"")+(p?(s?" · ":"")+p+"명":"")};
 }
 function tripDays(t){var n=dayDiff(t.start_date,t.end_date);return isNaN(n)?0:n+1}
+/* 항공편: header.fly_out·fly_in = {no,from,dep,to,arr,nx:다음 날 도착,d:타는 날}. d 는 가는 편이면 첫날부터, 오는 편이면 마지막 날부터 센 날 수. 시간은 모두 현지 시각 */
+function flight(h,k){
+ var f=(h&&h["fly_"+k])||{};if(!(f.no||f.from||f.to||f.dep||f.arr))return null;
+ var j=function(a,s){return a.filter(Boolean).join(s)},plus=f.nx?" (+1일)":"";
+ return{no:f.no||"",dep:f.dep||"",arr:f.arr||"",nx:!!f.nx,d:+f.d||0,note:(h[k+"_note"]||""),name:k==="out"?"가는 편":"오는 편",
+  way:j([f.from,f.to]," → ")||f.no||(k==="out"?"가는 비행기":"오는 비행기"),
+  line:j([j([f.from,f.dep]," "),f.to||f.arr?j([f.to,f.arr]," ")+(f.arr?plus:""):""]," → ")||f.no,to:f.to||"",
+  land:f.arr?f.arr+" 도착"+plus:""};
+}
+/* 날짜별로 보여 줄 비행기 줄. 저장된 일정과 섞지 않는다 */
+function flights(h,n){
+ var r=[];
+ ["out","in"].forEach(function(k){
+  var f=flight(h,k);if(!f||!n)return;
+  var i=k==="out"?Math.min(f.d,n-1):Math.max(0,n-1-f.d),sub=function(a){return a.filter(Boolean).join(" · ")};
+  r.push({k:k,day:i,t:f.dep,title:f.way,sub:sub([f.land,f.no!==f.way&&f.no,f.note])});
+  if(f.nx&&f.arr&&i+1<n)r.push({k:k,day:i+1,t:f.arr,title:(f.to?f.to+" ":"")+"도착",sub:sub([f.name,f.no]),land:true});
+ });
+ return r;
+}
+/* 하루 일정 사이에 비행기 줄이 들어갈 자리(그 번호의 일정 앞). 시간이 없으면 가는 편은 맨 앞, 오는 편은 맨 뒤 */
+function flightAt(f,items){
+ var t=toMin(f.t);if(t===null)return f.k==="out"?0:items.length;
+ for(var i=0;i<items.length;i++){var u=toMin(items[i].t);if(u!==null&&u>t)return i}
+ return items.length;
+}
 /* 처음 열 여행: 여행 중 → 가장 가까운 다음 여행 → 가장 최근에 다녀온 여행 */
 function pickTrip(trips,today){
  if(!trips.length)return null;
@@ -305,6 +331,6 @@ function emptySchedule(start,count){
  return{DAYS:d,PL:{},ROUTES:r,FOODK:{},COORDS:{},v:2};
 }
 return{Q:Q,applySched:applySched,moveFor:moveFor,shiftTime:shiftTime,toMin:toMin,SB_URL:SB_URL,SB_KEY:SB_KEY,COUNTRY:COUNTRY,COUNTRY_ORDER:COUNTRY_ORDER,country:country,normalizeSchedule:normalizeSchedule,getSess:getSess,login:login,logout:logout,token:token,api:api,fn:fn,
- ymdParts:ymdParts,addDays:addDays,dayDiff:dayDiff,dow:dow,mdLabel:mdLabel,fmtRange:fmtRange,nowIn:nowIn,tripDays:tripDays,pickTrip:pickTrip,startTrip:startTrip,emptyDay:emptyDay,emptySchedule:emptySchedule,nightsDays:nightsDays,dayLabel:dayLabel,RATES:RATES,rateOf:rateOf,pickSchedule:pickSchedule,settle:settle,roles:roles,defaultRoles:defaultRoles,skipDomestic:skipDomestic,migrateHeader:migrateHeader,headerView:headerView};
+ ymdParts:ymdParts,flight:flight,flights:flights,flightAt:flightAt,addDays:addDays,dayDiff:dayDiff,dow:dow,mdLabel:mdLabel,fmtRange:fmtRange,nowIn:nowIn,tripDays:tripDays,pickTrip:pickTrip,startTrip:startTrip,emptyDay:emptyDay,emptySchedule:emptySchedule,nightsDays:nightsDays,dayLabel:dayLabel,RATES:RATES,rateOf:rateOf,pickSchedule:pickSchedule,settle:settle,roles:roles,defaultRoles:defaultRoles,skipDomestic:skipDomestic,migrateHeader:migrateHeader,headerView:headerView};
 })();
 if(typeof module!=="undefined")module.exports=TC;

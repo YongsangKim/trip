@@ -68,6 +68,8 @@ section.tab.on{display:block}
 .days button span{display:block;color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .days button[aria-selected="true"]{border-color:var(--acc);background:var(--accbg)}
 .days button.today b::after{content:" 오늘";font-size:11px;color:var(--acc)}
+.hfly .hic{width:26px;height:26px;border-radius:8px}.hfly .hic svg{width:16px;height:16px}
+.fly{display:flex;gap:12px;align-items:center;background:var(--accbg);border-radius:16px;padding:12px 16px;margin-bottom:8px}.fly svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.fly time{font-size:14.5px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}.fly b{display:block;font-size:16px;line-height:1.4}.fly small{display:block;color:var(--sub);font-size:14px}.fly div{min-width:0;overflow-wrap:anywhere}
 .item.now{outline:2px solid var(--acc);outline-offset:-2px}
 .tag.nowtag{background:var(--acc);color:#fff}
 .dayhead{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
@@ -412,11 +414,11 @@ nav svg,.hic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-wid
 <div id="phv" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden></div>
 <button type="button" id="topbtn" class="topbtn" aria-label="맨 위로 이동">↑</button>
 
-<script src="trip-core.js?v=7"></script>
+<script src="trip-core.js?v=8"></script>
 <script src="phrases.js?v=1"></script>
 <script src="money.js?v=1"></script>
 <script src="photos.js?v=3"></script>
-<script src="home.js?v=7"></script>
+<script src="home.js?v=8"></script>
 <script>
 var DAYS=[],PL={},ROUTES=[],FOODK={},COORDS={};
 var api=TC.api;
@@ -917,8 +919,10 @@ function renderDay(){
  var mapHint=curCountry().code==="kr"?"핀을 누르면 카카오·네이버 지도 링크가 떠요":"핀을 누르면 구글 지도 링크가 떠요";
  var mapHtml='<details class="imapbox" id="imapbox"><summary><span>'+ico("map")+' 동선 지도 보기</span></summary><div class="imapbar"><span class="imaphint">'+mapHint+'</span><button type="button" class="imapgps" id="imapgps">'+ico("aim")+' 내 위치</button></div><div id="imap" class="imap"></div></details>';
  var h='<div class="dayhead"><div class="dhtop"><h2>'+d.n+'일차'+(d.title?' · '+esc(d.title):'')+'</h2>'+(canEdit?'<button type="button" class="ebtn" data-ea="on">'+(ed?'고치기 끝':'고치기')+'</button>':'')+'</div><p>'+esc(d.sub)+'</p>'+(rt.s.length?'<div class="route">'+rt.s.map(function(k){return esc(PL[k]&&PL[k][2]||k)}).join(" → ")+'</div>':'')+moveSummaryHtml(curDay)+(rt.s.length?mapHtml:'')+'</div>';
- var lastPin="";
+ var lastPin="",fl=TC.flights(trip&&trip.header,DAYS.length).filter(function(f){return f.day===curDay});
+ function flyAt(j){return fl.filter(function(f){return TC.flightAt(f,d.items)===j}).map(function(f){return '<div class="fly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l18-8-6 16-3-7z"/><path d="M12 14l9-9"/></svg><div>'+(f.t?'<time>'+esc(f.t)+(f.land?"":" 출발")+'</time>':'')+'<b>'+esc(f.title)+'</b>'+(f.sub?'<small>'+esc(f.sub)+'</small>':'')+'</div></div>'}).join("")}
  d.items.forEach(function(it,j){
+  h+=flyAt(j);
   var curPin=it.pin||"";
   var mv=TC.moveFor(it.move,lastPin);
   if(mv&&MV_META[mv.m]){
@@ -932,6 +936,7 @@ function renderDay(){
   var key=it.id,done=!!checks[key],tags=(it.tags||[]).map(function(t){var c=t.indexOf("예약 완료")===0?"ok":(t==="예약 불가"||t==="현금만"?"warn":"");return '<span class="tag '+c+'">'+esc(t)+'</span>'}).join("");
   h+='<div class="item'+(done?' done':'')+'"><input type="checkbox" data-k="'+key+'" '+(done?'checked':'')+' aria-label="완료"><div class="body"><div class="tags"><span class="tag time">'+it.t+'</span>'+tags+'</div><div class="t">'+esc(it.title)+(curPin?pinLinksHtml(curPin,"📍"):'')+(it.cafes?it.cafes.map(function(k){return pinLinksHtml(k,"☕")}).join(''):'')+(FOODK[curPin]?nvLink(PL[curPin][2]):'')+'</div>'+(it.desc?'<div class="d">'+esc(it.desc)+'</div>':'')+(it.link&&it.link.length?'<div class="lks"><div class="lk"><a href="'+esc(it.link[1])+'" target="_blank" rel="noopener">'+ico("note")+' '+esc(it.link[0])+'</a></div></div>':'')+altHtml(it)+(FOODK[curPin]?linkHtml(it.lk):'')+(it.sub&&it.sub.length?'<div class="sl">'+it.sub.map(function(k){return '<a href="#notes" class="sublink" data-k="'+k+'">'+SUBL[k][1]+' ›</a>'}).join('')+'</div>':'')+(ed?itemEditHtml(it,j):"")+'</div></div>';
  });
+ h+=flyAt(d.items.length);
  if(!d.items.length&&!ed)h+='<div class="card"><div class="small" style="margin:0">이날 일정이 아직 없어요.'+(canEdit?" 고치기를 눌러 추가해 주세요.":"")+'</div></div>';
  if(ed)h+=editId==="_new"?'<div class="item"><div class="body"><div class="t">새 일정</div>'+eform({t:"12:00"})+'</div></div>':'<button type="button" class="ebtn" data-ea="add" style="width:100%;margin-bottom:8px">+ 일정 추가</button>';
  if(d.tip)h+='<div class="tip"><b>참고</b> '+esc(d.tip)+'</div>';

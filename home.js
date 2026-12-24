@@ -47,10 +47,16 @@ function empty(t){return '<div class="small" style="margin:0">'+t+'</div>'}
 function mine(){return mineIdx()}
 function isDo(p){return DO_CATS.indexOf(p.category)>=0}
 function stay(){
- var h=trip.header||{},air=!MONEY.has("항공"),bed=!MONEY.has("숙소"),r=function(k,a,b){return a?'<div class="hr">'+ic(k)+'<div><b>'+esc(a)+'</b>'+(b?'<small>'+esc(b)+'</small>':'')+'</div></div>':""};
- var b=r("plane",air&&h.out_flight,["가는 편",h.out_note].filter(Boolean).join(" · "))+r("bed",bed&&h.hotel,h.checkin?"체크인 / 아웃 "+h.checkin:"")+r("plane",air&&h.in_flight,["오는 편",h.in_note].filter(Boolean).join(" · "));
+ var h=trip.header||{},air=!MONEY.has("항공"),bed=!MONEY.has("숙소"),n=DAYS.length,r=function(k,a,b){return a?'<div class="hr">'+ic(k)+'<div><b>'+esc(a)+'</b>'+(b?'<small>'+esc(b)+'</small>':'')+'</div></div>':""};
+ var f=function(k,name,old){
+  var x=TC.flight(h,k);if(!x)return r("plane",air&&old,[name,h[k+"_note"]].filter(Boolean).join(" · "));
+  var i=k==="out"?Math.min(x.d,n-1):n-1-x.d;
+  return r("plane",x.line,[name,trip.start_date&&n?TC.dayLabel(trip.start_date,Math.max(0,i)):"",x.no!==x.line&&x.no,x.note].filter(Boolean).join(" · "));
+ };
+ var b=f("out","가는 편",h.out_flight)+r("bed",bed&&h.hotel,h.checkin?"체크인 / 아웃 "+h.checkin:"")+f("in","오는 편",h.in_flight);
  return b?card("항공 · 숙소","",b):"";
 }
+function flyRow(f){return '<div class="hr hfly">'+ic("plane")+'<time>'+esc(f.t)+'</time><div><b>'+esc(f.title)+'</b>'+(f.sub?'<small>'+esc(f.sub)+'</small>':'')+'</div></div>'}
 /* 일정 담당에게만: 비어 있는 날과 시간이 없는 일정 */
 function planCard(){
  if(role.plan<0||role.plan!==mine())return "";
@@ -77,8 +83,8 @@ function prepView(){
   (groups||empty(!prepReady?"불러오는 중…":todo.length?"출발 전 할 일을 모두 마쳤어요.":"출발 전 할 일이 아직 없어요. 준비물에서 분류를 '출발 전 확인'으로 추가하면 여기에 나와요."))+go("tab:prep","준비물 전체 보기"));
  h+=MONEY.bookCard();
  h+=card("일정","누르면 그날로 이동",DAYS.length?DAYS.map(function(d,i){
-  var n=d.items.length;
-  return '<button type="button" class="hr hday" data-h="day:'+i+'"><time>'+(i+1)+'일차</time><div><b>'+(d.title?esc(d.title):n?esc(d.items[0].title):"아직 비어 있어요")+'</b><small>'+esc(dLabel(d))+(n?" · "+n+"곳":"")+'</small></div></button>'}).join(""):empty("날짜를 정하면 여기에 하루씩 나와요."));
+  var n=d.items.length,fl=TC.flights(trip.header,DAYS.length).filter(function(f){return f.day===i})[0];
+  return '<button type="button" class="hr hday" data-h="day:'+i+'"><time>'+(i+1)+'일차</time><div><b>'+(d.title?esc(d.title):n?esc(d.items[0].title):fl?esc((fl.t?fl.t+" ":"")+fl.title):"아직 비어 있어요")+'</b><small>'+esc(dLabel(d))+(n?" · "+n+"곳":"")+'</small></div></button>'}).join(""):empty("날짜를 정하면 여기에 하루씩 나와요."));
  return h+MONEY.budgetCard()+stay();
 }
 
@@ -93,7 +99,7 @@ function nowNext(d,live){
  return{c:c<its.length?c:-1,n:n<its.length?n:-1,wait:!begun||(t!==null&&t>m)};
 }
 function tripView(){
- var i=dayIdx(),d=DAYS[i],live=todayIdx()===i,off=forced!==null&&auto()!==1;
+ var i=dayIdx(),d=DAYS[i],fl=TC.flights(trip.header,DAYS.length).filter(function(f){return f.day===i}),flyAt=function(j){return fl.filter(function(f){return TC.flightAt(f,d.items)===j}).map(flyRow).join("")},live=todayIdx()===i,off=forced!==null&&auto()!==1;
  if(!d)return card("오늘 일정","",empty("일정이 아직 없어요."));
  var s=nowNext(d,live),c=d.items[s.c],n=d.items[s.n],h="";
  if(d.items.length){
@@ -113,7 +119,7 @@ function tripView(){
  if(trip.start_date)h+=MONEY.bookCard(TC.addDays(trip.start_date,i));
  var ea=function(a,t){return '<button type="button" class="ebtn" data-ea="'+a+'">'+t+'</button>'};
  h+=card("오늘 일정",d.items.length?d.items.filter(function(x){return checks[x.id]}).length+" / "+d.items.length:"",(d.items.map(function(x,j){
-  return '<div class="hr'+(checks[x.id]?" dn":"")+(j===s.c?" cur":"")+'">'+ck("ck:"+x.id,checks[x.id],x.title,off)+'<time>'+esc(x.t)+'</time><div><b>'+esc(x.title)+'</b>'+(x.desc?'<small>'+esc(x.desc)+'</small>':'')+'</div></div>'+(editOn&&!checks[x.id]?'<div class="hed">'+itemEditHtml(x,j,d.items.length)+'</div>':'')}).join("")||empty("오늘은 정해 둔 일정이 없어요."))
+  return flyAt(j)+'<div class="hr'+(checks[x.id]?" dn":"")+(j===s.c?" cur":"")+'">'+ck("ck:"+x.id,checks[x.id],x.title,off)+'<time>'+esc(x.t)+'</time><div><b>'+esc(x.title)+'</b>'+(x.desc?'<small>'+esc(x.desc)+'</small>':'')+'</div></div>'+(editOn&&!checks[x.id]?'<div class="hed">'+itemEditHtml(x,j,d.items.length)+'</div>':'')}).join("")+flyAt(d.items.length)||empty("오늘은 정해 둔 일정이 없어요."))
   +(editOn&&editId==="_new"?eform({t:"12:00"}):"")
   +'<div class="hbs">'+(d.items.length?go("day:"+i,"자세히 보기"):"")+(canEdit?(editOn?ea("add","일정 추가"):"")+ea("on",editOn?"고치기 끝":"고치기"):"")+'</div>');
  h+=MONEY.quickCard();

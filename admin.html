@@ -169,7 +169,7 @@ label.f input,label.f select{height:42px}label.f select{padding-left:6px}
 <div class="rgn"><button type="button" class="btn" data-rgm="-1" aria-label="이전 달">‹</button><select id="rgY" aria-label="연도"></select><select id="rgM" aria-label="달"></select><button type="button" class="btn" data-rgm="1" aria-label="다음 달">›</button></div>
 <div class="rgw" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="rgg" id="rgG"></div>
 <p class="rgs" id="rgS" role="status"></p><div class="rgo"><button type="button" class="btn" id="rgX">취소</button><button type="button" class="btn pri" id="rgOk">이 날짜로 정하기</button></div></dialog>
-<script src="trip-core.js?v=7"></script>
+<script src="trip-core.js?v=8"></script>
 <script>
 var SUB_KEYS=["호텔","택배","현금","비","로커","귀국","지하철","버스","산책"];
 var SUB_NAMES={"호텔":"호텔 이용 팁","택배":"택배 수령","현금":"현금이 필요한 곳","비":"비 오는 날 대안","로커":"캐리어와 코인로커","귀국":"귀국날","지하철":"지하철","버스":"버스","산책":"산책 지도"};
@@ -561,6 +561,25 @@ function countryOptions(sel){
  return TC.COUNTRY_ORDER.map(function(c){return '<option value="'+c+'"'+(sel===c?' selected':'')+'>'+esc(TC.COUNTRY[c].name)+'</option>'}).join("");
 }
 function roleOptions(sel){return '<option value="-1">정하지 않음</option>'+meta.members.map(function(n,i){return '<option value="'+i+'"'+(sel===i?' selected':'')+'>'+esc(n||"멤버 "+(i+1))+'</option>'}).join("")}
+function flyEdit(k,name){
+ var f=headerData["fly_"+k]||{},old=headerData[k+"_flight"],n=schedData.DAYS.length;
+ var t=function(p,label,type,ph){return '<label class="f">'+label+'<input'+(type?' type="'+type+'"':'')+' data-fl="'+k+'.'+p+'" value="'+esc(f[p]||"")+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'};
+ var days=schedData.DAYS.map(function(d,i){var v=k==="out"?i:n-1-i;return '<option value="'+v+'"'+(v===(+f.d||0)?' selected':'')+'>'+(meta.start_date?esc(TC.dayLabel(meta.start_date,i)):(i+1)+'일차')+'</option>'}).join("");
+ return '<h3>'+name+'</h3>'
+  +'<div class="row2">'+t("no","편명","","예: KE1201")+'<label class="f">타는 날<select data-fl="'+k+'.d">'+days+'</select></label></div>'
+  +'<div class="row2">'+t("from","출발 공항","",k==="out"?"예: 김포":"예: 제주")+t("dep","출발 시간","time")+'</div>'
+  +'<div class="row2">'+t("to","도착 공항","",k==="out"?"예: 제주":"예: 김포")+t("arr","도착 시간 (현지)","time")+'</div>'
+  +'<div class="chkrow" style="margin-bottom:10px"><label><input type="checkbox" data-fl="'+k+'.nx"'+(f.nx?' checked':'')+'> 다음 날 도착</label></div>'
+  +'<label class="f">메모 (탑승구 · 터미널 등)<input data-hf="'+k+'_note" value="'+esc(headerData[k+"_note"]||"")+'"></label>'
+  +(old?'<label class="f">전에 적어 둔 항공편 (위 칸을 비워 두면 보드에 이 글이 나와요)<input data-hf="'+k+'_flight" value="'+esc(old)+'"></label>':'');
+}
+/* 도착이 출발보다 이른 시각이면 다음 날 도착으로 바꿔 둔다 */
+function setFly(t){
+ var q=t.dataset.fl.split("."),key="fly_"+q[0],p=q[1],f=clone(headerData[key]||{});
+ f[p]=p==="nx"?t.checked:p==="d"?+t.value:t.value.trim();
+ if((p==="dep"||p==="arr")&&f.dep&&f.arr){f.nx=f.arr<f.dep;document.querySelector('[data-fl="'+q[0]+'.nx"]').checked=f.nx}
+ headerData[key]=f;markDirty();
+}
 function renderHeadEditor(){
  var rl=TC.roles(headerData,meta.members.length);
  var hd=headerData||{},ct=TC.country(hd);
@@ -578,10 +597,7 @@ function renderHeadEditor(){
   +'<label class="f">인원<select data-hf="people"><option value="">미정</option>'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option'+(+hd.people===n?' selected':'')+'>'+n+'</option>'}).join("")+'</select></label>'
   +'<div class="note" id="hdPrev">헤더 미리보기: '+esc(TC.headerView(hd,meta).badge||"(배지 없음)")+' / '+esc(TC.headerView(hd,meta).who||"(날짜 없음)")+'</div>'
   +'<div class="row2"><label class="f">숙소<input data-hf="hotel" value="'+esc(hd.hotel||"")+'"></label><label class="f">체크인 / 아웃<input data-hf="checkin" value="'+esc(hd.checkin||"")+'"></label></div>'
-  +'<label class="f">출국 항공편<input data-hf="out_flight" value="'+esc(hd.out_flight||"")+'"></label>'
-  +'<label class="f">출국 메모 (탑승구 · 정시 여부 등)<input data-hf="out_note" value="'+esc(hd.out_note||"")+'"></label>'
-  +'<label class="f">귀국 항공편<input data-hf="in_flight" value="'+esc(hd.in_flight||"")+'"></label>'
-  +'<label class="f">귀국 메모 (탑승구 · 정시 여부 등)<input data-hf="in_note" value="'+esc(hd.in_note||"")+'"></label>';
+  +flyEdit("out","가는 비행기")+flyEdit("in","오는 비행기");
 }
 
 function renderPlaceEditor(){
@@ -872,6 +888,7 @@ $("headEditor").addEventListener("input",function(e){
   }
   headerData.roles=r;markDirty();return;
  }
+ if(t.dataset.fl){setFly(t);return}
  var k=t.dataset.hf;if(!k)return;
  headerData[k]=k==="people"?(+t.value||0):t.value;markDirty();
  if(k==="people"||k==="badge_city")renderHeadPreview();
