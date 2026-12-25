@@ -11,7 +11,7 @@ function rows(){
 function pull(){
  if(!conf())return Promise.resolve();
  var id=trip.id;
- return api("fk_fare?select=trip_id,day,out_date,in_date,n,price,offers,note&order=day.asc&"+tq()).then(function(r){
+ return api("fk_fare?select=*&order=day.asc&"+tq()).then(function(r){
   if(!trip||trip.id!==id)return;fares=r||[];
  }).catch(function(e){if(e&&(e.auth||e.net))throw e});
 }
@@ -39,6 +39,19 @@ function past(ok){
  var l=ok.filter(function(r){return r.note==="past"}),e=l[l.length-1];
  return e?'<div class="small" style="margin:0 0 8px">'+esc(md(e.day)+"까지는 구글에 남은 직항 1인 가격으로 계산했어요.")+'</div>':"";
 }
+/* 경유 한 편: 정해 둔 항공사에서 오가는 편 모두 대기가 짧은 조합 */
+var CITY={SGN:"호찌민",HAN:"하노이",DAD:"다낭",SIN:"싱가포르",HKG:"홍콩",BKK:"방콕",DMK:"방콕",TPE:"타이베이",KUL:"쿠알라룸푸르"};
+function hm(m){var h=Math.floor(m/60);return [h?h+"시간":"",m%60?m%60+"분":""].filter(Boolean).join(" ")}
+function leg(name,x){return '<small>'+esc(name+" "+x.dep+" → "+x.arr+(x.nx?" (+"+x.nx+"일)":""))+'</small><small>'+esc((CITY[x.at]||x.at)+" 대기 "+hm(x.wait)+" · 총 "+hm(x.total))+'</small>'}
+function via(all,z){
+ if(!conf().via)return "";
+ var l=all.filter(function(r){return r.via}),c=l[l.length-1],v=c&&c.via,p=l.slice(0,-1).filter(function(r){return r.via.p}).pop();
+ if(!v)return "";
+ if(!v.p)return '<div class="hdue">경유 한 편</div><div class="small" style="margin:4px 0 10px">'+esc(md(c.day)+": 갈아타는 시간이 짧은 편이 없어요.")+'</div>';
+ var d=z.day===c.day?z.price-v.p:0,e=p?v.p-p.via.p:0;
+ return '<div class="hdue">경유 한 편'+(z.day===c.day?"":" · "+esc(md(c.day)))+'</div><div class="hr"><div><b>'+esc(v.a)+'</b>'+leg("가는 편",v.out)+leg("오는 편",v.in)+'</div><strong>'+won(v.p)+'</strong></div>'
+  +'<div class="small" style="margin:0 0 10px">'+[d?"직항보다 "+won(Math.abs(d))+(d>0?" 싸요":" 비싸요"):"",p?(TC.dayDiff(p.day,c.day)===1?"전날":md(p.day))+(e?"보다 "+won(Math.abs(e))+(e<0?" 내렸어요 ▼":" 올랐어요 ▲"):"과 같아요"):""].filter(Boolean).join(" · ")+'</div>';
+}
 function card(){
  var f=conf();if(!f)return "";
  var all=rows(),ok=all.filter(function(r){return r.price}),z=ok[ok.length-1],last=all[all.length-1],h='<div class="card" id="fare"><h3 class="hh">항공권 가격<span>직항 왕복 · '+n()+'명</span></h3>';
@@ -50,6 +63,7 @@ function card(){
    +'<div class="small" style="margin:2px 0 0">'+esc(md(z.day)+" 확인"+(ok.length>1?" · 지금까지 최저 "+won(lo.price)+" · "+md(lo.day):""))+'</div>'
    +(last!==z&&last.note?'<div class="small" style="margin:2px 0 0">'+esc(md(last.day)+": "+last.note)+'</div>':'')+chart(ok)+past(ok);
   if((z.offers||[]).length)h+=z.offers.slice(0,4).map(function(o){return '<div class="hr"><div><b>'+esc(o.a||"항공사")+'</b><small>가는 편 '+esc([o.no,o.dep&&o.arr?o.dep+" → "+o.arr:""].filter(Boolean).join(" · "))+'</small></div><strong>'+won(o.p)+'</strong></div>'}).join("");
+  h+=via(all,z);
   if(ok.length>1)h+='<details class="hdt"'+(open?" open":"")+'><summary data-h="fare">날짜별 가격 '+(open?"접기":"보기")+'</summary>'+ok.slice().reverse().map(function(r){return '<div class="hr"><div>'+esc(md(r.day))+(r===lo?" · 최저":"")+'</div><strong>'+won(r.price)+'</strong></div>'}).join("")+'</details>';
  }
  var q="Flights from "+f.from+" to "+f.to+" on "+trip.start_date+" through "+trip.end_date+" nonstop "+n()+" adults";
