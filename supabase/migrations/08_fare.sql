@@ -31,7 +31,7 @@ declare
 begin
   select trim(decrypted_secret) into k from vault.decrypted_secrets where name = 'SERPAPI_KEY' limit 1;
   if coalesce(k, '') = '' then return 'no key'; end if;
-  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MSEC', '50000');
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '50000');
   for t in
     select x.id, x.start_date, x.end_date, x.header->'fare'->>'from' as f, x.header->'fare'->>'to' as d,
            case when x.header->'fare'->>'n' ~ '^[1-9]$' then (x.header->'fare'->>'n')::int else 1 end as n
