@@ -72,7 +72,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <script src="fare.js?v=6"></script>
 <script src="home.js?v=10"></script>
 <script>
-var trip=null,tab="fly",kind="villa",pick={},token="",CATS=["출발 전 확인","서류·통신","가방·지갑","전자기기","세면·위생","약·상비품","의류·신발·소품"];
+var trip=null,tab="fly",kind="villa",pick={},token="",pics={},CATS=["출발 전 확인","서류·통신","가방·지갑","전자기기","세면·위생","약·상비품","의류·신발·소품"];
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function card(t,sub,body){return '<div class="card"><h3 class="hh">'+t+(sub?'<span>'+sub+'</span>':'')+'</h3>'+body+'</div>'}
@@ -114,7 +114,18 @@ function sumBar(){
 function useBtn(g,id){var on=pick[g]===id;return '<button type="button" class="ebtn" data-pick="'+g+':'+esc(id)+'" aria-pressed="'+on+'">'+(on?"합계에 넣음":"합계에 넣기")+'</button>'}
 function photo(s){
  if(s.air)return '<iframe loading="lazy" title="'+esc(s.n)+' 사진" src="https://www.airbnb.co.kr/embeddable/home?id='+encodeURIComponent(s.air)+'&amp;view=home"></iframe>';
+ if((trip.photos||[]).indexOf(s.id)>=0)return pics[s.id]?'<img width="960" height="540" alt="'+esc(s.n)+' 수영장" src="'+pics[s.id]+'">':'<div class="ph" data-ph="'+esc(s.id)+'">사진 불러오는 중…</div>';
  return '<div class="ph"><b>사진은 아직 없어요</b>아래 단추를 누르면 볼 수 있어요</div>';
+}
+/* 호텔 사진은 비공개 서버에서 열쇠로 한 장씩 받는다 */
+function loadPics(){
+ [].forEach.call(document.querySelectorAll("[data-ph]"),function(e){
+  var id=e.dataset.ph,s=by(stays(),id);
+  rpc("fk_share_photo_get",{p_token:token,p_key:id}).then(function(d){
+   if(!/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d))throw new Error("photo");
+   pics[id]=d;if(e.parentNode)e.outerHTML=photo(s);
+  }).catch(function(){e.textContent="사진을 불러오지 못했어요. 아래 단추를 누르면 볼 수 있어요."});
+ });
 }
 function stay(s){
  var a=trip.start_date,z=trip.end_date,n=(trip.members||[]).length,
@@ -173,6 +184,7 @@ function render(){
  sumBar();$("scene").innerHTML=HOME.scene(0,tab!=="fly");
  $("main").innerHTML=tab==="fly"?(FARE.card()||soon("항공권"))+flyPick():tab==="stay"?stayTab():tab==="car"?carTab():plan()+prep();
  if($("nlist"))noteList();
+ loadPics();
  [].forEach.call(document.querySelectorAll("nav button"),function(b){b.setAttribute("aria-selected",b.dataset.tab===tab)});
 }
 function msg(t,retry){$("sum").hidden=$("nav").hidden=$("names").hidden=true;$("main").innerHTML='<div class="card">'+t+(retry?'<button type="button" class="ebtn" id="again">다시 시도</button>':'')+'</div>'}
