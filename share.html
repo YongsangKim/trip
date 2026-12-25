@@ -49,6 +49,10 @@ main{padding:14px}
 .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:16/9;background:var(--line);color:var(--sub);font-size:14px;text-align:center;padding:16px}.ph b{color:var(--ink);font-size:15px}
 .pc h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-size:18px;line-height:1.35}.pc h3 em{font-style:normal;font-size:12.5px;padding:2px 9px;border-radius:20px;background:var(--acc);color:#fff}
 @media (prefers-color-scheme:dark){.pc h3 em{color:#16181c}}
+.sl{position:relative}.sr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.sr::-webkit-scrollbar{display:none}.sr>*{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}.dots i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.55;box-shadow:0 0 3px rgba(0,0,0,.6)}.dots i.on{opacity:1}
+.ar{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#1f2328;cursor:pointer;display:none}.ar svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ar.p{left:10px}.ar.n{right:10px}
+@media (hover:hover) and (pointer:fine){.ar{display:block}}
 .meta{font-size:14px;color:var(--sub)}.pc p{margin:8px 0 0;font-size:15px;line-height:1.55;word-break:keep-all}.pc p.w{font-size:14px;color:var(--sub)}
 .cost{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.cost b{font-size:20px;white-space:nowrap}.cost span{font-size:13.5px;color:var(--sub)}
 .two{display:flex;gap:8px;margin-top:10px}.two .ebtn{margin:0;flex:1}.ebtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
@@ -112,18 +116,22 @@ function sumBar(){
  $("sum").innerHTML='<div><span>부부당 예상</span><b>약 '+man(l.reduce(function(a,x){return a+x[1]},0))+'</b></div><p>'+l.map(function(x){return esc(x[0])+" "+man(x[1])}).join(" + ")+'<br>식비·기름값·보험은 빠져 있어요.</p>';
 }
 function useBtn(g,id){var on=pick[g]===id;return '<button type="button" class="ebtn" data-pick="'+g+':'+esc(id)+'" aria-pressed="'+on+'">'+(on?"합계에 넣음":"합계에 넣기")+'</button>'}
+/* 후보 id 그대로면 수영장, 뒤에 2 가 붙으면 방 사진 */
+function pic(s,k){return pics[k]?'<img width="960" height="540" alt="'+esc(s.n)+(k===s.id?' 수영장':' 방')+'" src="'+pics[k]+'">':'<div class="ph" data-ph="'+esc(k)+'">사진 불러오는 중…</div>'}
 function photo(s){
  if(s.air)return '<iframe loading="lazy" title="'+esc(s.n)+' 사진" src="https://www.airbnb.co.kr/embeddable/home?id='+encodeURIComponent(s.air)+'&amp;view=home"></iframe>';
- if((trip.photos||[]).indexOf(s.id)>=0)return pics[s.id]?'<img width="960" height="540" alt="'+esc(s.n)+' 수영장" src="'+pics[s.id]+'">':'<div class="ph" data-ph="'+esc(s.id)+'">사진 불러오는 중…</div>';
+ var k=[s.id,s.id+"2"].filter(function(x){return (trip.photos||[]).indexOf(x)>=0});
+ if(k.length===1)return pic(s,k[0]);
+ if(k.length)return '<div class="sl"><div class="sr" tabindex="0" role="group" aria-label="'+esc(s.n)+' 사진 '+k.length+'장, 옆으로 넘기기">'+k.map(function(x){return pic(s,x)}).join("")+'</div><button type="button" class="ar p" data-go="-1" aria-label="이전 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="ar n" data-go="1" aria-label="다음 사진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="dots" aria-hidden="true">'+k.map(function(x,i){return '<i'+(i?'':' class="on"')+'></i>'}).join("")+'</div></div>';
  return '<div class="ph"><b>사진은 아직 없어요</b>아래 단추를 누르면 볼 수 있어요</div>';
 }
 /* 호텔 사진은 비공개 서버에서 열쇠로 한 장씩 받는다 */
 function loadPics(){
  [].forEach.call(document.querySelectorAll("[data-ph]"),function(e){
-  var id=e.dataset.ph,s=by(stays(),id);
+  var id=e.dataset.ph,s=stays().filter(function(x){return x.id===id||x.id+"2"===id})[0];
   rpc("fk_share_photo_get",{p_token:token,p_key:id}).then(function(d){
    if(!/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d))throw new Error("photo");
-   pics[id]=d;if(e.parentNode)e.outerHTML=photo(s);
+   pics[id]=d;if(e.parentNode)e.outerHTML=pic(s,id);
   }).catch(function(){e.textContent="사진을 불러오지 못했어요. 아래 단추를 누르면 볼 수 있어요."});
  });
 }
@@ -210,12 +218,20 @@ document.addEventListener("click",function(e){
  if(b.id==="again")load();
  else if(d.tab){tab=d.tab;render();window.scrollTo(0,0)}
  else if(d.kind){kind=d.kind;p=window.scrollY;render();window.scrollTo(0,p)}
+ else if(d.go){p=b.parentNode.querySelector(".sr");p.scrollBy({left:d.go*p.clientWidth,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
  else if(d.del)delNote(b,d.del);
  else if(d.pick){
   p=d.pick.split(":");pick[p[0]]=p[1];sumBar();
   [].forEach.call(document.querySelectorAll('[data-pick^="'+p[0]+':"]'),function(x){var on=x===b;x.setAttribute("aria-pressed",on);if(p[0]!=="fly")x.textContent=on?"합계에 넣음":"합계에 넣기"});
  }
 });
+/* 넘긴 사진에 맞춰 점과 화살표를 바꾼다(scroll 은 위로 전달되지 않아 capture 로 듣는다) */
+document.addEventListener("scroll",function(e){
+ var t=e.target;if(!t.classList||!t.classList.contains("sr"))return;
+ var i=Math.round(t.scrollLeft/t.clientWidth),l=t.parentNode.querySelectorAll(".dots i");
+ [].forEach.call(l,function(x,n){x.className=n===i?"on":""});
+ t.parentNode.querySelector(".ar.p").hidden=i<=0;t.parentNode.querySelector(".ar.n").hidden=i>=l.length-1;
+},true);
 document.addEventListener("submit",function(e){e.preventDefault();addNote(e.target.querySelector(".pri"))});
 window.addEventListener("hashchange",load);
 $("scene").innerHTML=HOME.scene(0);
