@@ -59,7 +59,7 @@ function card(){
  if(!z)h+='<div class="small" style="margin:0">'+esc(last&&last.note?last.note+". 매일 아침 다시 확인해요.":"아직 기록이 없어요. 매일 아침 가격을 받아 여기에 쌓아요.")+'</div>';
  else{
   var lo=ok.reduce(function(a,r){return r.price<=a.price?r:a});
-  h+='<div class="mbig">'+won(z.price)+(n()>1?' <small>1인 '+won(z.price/n())+'</small>':'')+'</div>'+diff(ok)
+  h+='<div class="mbig">'+won(z.price)+(n()>1?' <small style="white-space:nowrap">1인 '+won(z.price/n())+'</small>':'')+'</div>'+diff(ok)
    +'<div class="small" style="margin:2px 0 0">'+esc(md(z.day)+" 확인"+(ok.length>1?" · 지금까지 최저 "+won(lo.price)+" · "+md(lo.day):""))+'</div>'
    +(last!==z&&last.note?'<div class="small" style="margin:2px 0 0">'+esc(md(last.day)+": "+last.note)+'</div>':'')+chart(ok)+past(ok);
   if((z.offers||[]).length)h+=z.offers.slice(0,4).map(function(o){return '<div class="hr"><div><b>'+esc(o.a||"항공사")+'</b><small>가는 편 '+esc([o.no,o.dep&&o.arr?o.dep+" → "+o.arr:""].filter(Boolean).join(" · "))+'</small></div><strong>'+won(o.p)+'</strong></div>'}).join("");
