@@ -200,7 +200,6 @@ function click(e){
  else if(a==="tab")showTab(v,true);
  else if(a==="day"){switchDay(+v,0);showTab("schedule",true)}
  else if(a==="late")late();
- else if(a==="fare"){e.preventDefault();FARE.toggle();render()}
  else if(a==="miss"){e.preventDefault();openMiss=!openMiss;render()}
  else if(a==="rday"){e.preventDefault();openRate=openRate===+v?-1:+v;render()}
  else if(a==="rate")setRate(v);
@@ -215,5 +214,5 @@ function nav(){
  var on=TABS.filter(function(n){return $(n).classList.contains("on")})[0],hit=document.querySelector('nav [data-tab="'+on+'"]')?on:"more";
  [].forEach.call(document.querySelectorAll("nav button"),function(x){x.setAttribute("aria-selected",x.dataset.tab===hit)});
 }
-return{isDo:isDo,toast:toast,nav:nav,render:render,head:head,click:click,reset:function(){forced=null;last="";openMiss=false;openRate=null}};
+return{scene:scene,isDo:isDo,toast:toast,nav:nav,render:render,head:head,click:click,reset:function(){forced=null;last="";openMiss=false;openRate=null}};
 })();
