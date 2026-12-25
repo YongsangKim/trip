@@ -75,7 +75,7 @@ function todoRow(p){
 function prepView(){
  var todo=prepItems.filter(isDo),done=todo.filter(isPrepDone),left=todo.filter(function(p){return done.indexOf(p)<0});
  var full=DAYS.filter(function(d){return d.items.length}).length,n=trip.start_date?TC.dayDiff(nowLocal().ymd,trip.start_date):null;
- var on=prepOn(mine()),h=gauge([["출발 전 할 일",done.length,todo.length],["준비물 전체",prepItems.filter(isPrepDone).length,prepItems.length],["일정 짠 날",full,DAYS.length]])+planCard();
+ var on=prepOn(mine()),h=gauge([["출발 전 할 일",done.length,todo.length],["준비물 전체",prepItems.filter(isPrepDone).length,prepItems.length],["일정 짠 날",full,DAYS.length]])+FARE.card()+planCard();
  var groups=DUE.map(function(g){
   var l=left.filter(function(p){return dueOf(p)===g[0]}),now=n!==null&&n<=g[0];if(!l.length)return"";
   return '<div class="hdue'+(now?" on":"")+'">'+g[1]+(now?" · 지금 할 때":n!==null?" · "+esc(TC.mdLabel(TC.addDays(trip.start_date,-g[0])))+"부터":"")+'</div>'+l.map(todoRow).join("")}).join("");
@@ -200,6 +200,7 @@ function click(e){
  else if(a==="tab")showTab(v,true);
  else if(a==="day"){switchDay(+v,0);showTab("schedule",true)}
  else if(a==="late")late();
+ else if(a==="fare"){e.preventDefault();FARE.toggle();render()}
  else if(a==="miss"){e.preventDefault();openMiss=!openMiss;render()}
  else if(a==="rday"){e.preventDefault();openRate=openRate===+v?-1:+v;render()}
  else if(a==="rate")setRate(v);

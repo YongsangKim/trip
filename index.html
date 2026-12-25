@@ -336,6 +336,8 @@ nav svg,.hic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-wid
 .hch{display:flex;flex-wrap:wrap;gap:6px}.hch button,.hph button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:44px;padding:6px 14px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer}
 .hph{display:flex;justify-content:center;gap:6px;margin:16px 0 4px}.hph button{background:none;font-size:13px;color:var(--sub);padding-inline:12px}.hph button[aria-pressed="true"]{background:var(--card);color:var(--ink)}
 .hdt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14.5px;color:var(--acc)}
+.fc{position:relative;margin:12px 0 10px;touch-action:pan-y}.fc svg{display:block;width:100%;height:auto;overflow:visible}.fc text{font-size:12px;fill:var(--sub);font-variant-numeric:tabular-nums}.fg{stroke:var(--line);stroke-width:1}.fx{stroke:var(--sub);stroke-width:1}.fl{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.fd{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.ftip{position:absolute;top:-10px;z-index:1;padding:4px 10px;border-radius:9px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}.fdf{display:block;font-size:14.5px}.fdf.dn{color:var(--ok)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 28px);background:#111;color:#fff;border-radius:14px;padding:9px 14px;font-size:14.5px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
 #toast button{border:0;background:none;color:#ffb594;font-weight:700;font-size:14.5px;font-family:inherit;min-height:40px;white-space:nowrap;cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -418,7 +420,8 @@ nav svg,.hic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-wid
 <script src="phrases.js?v=1"></script>
 <script src="money.js?v=1"></script>
 <script src="photos.js?v=3"></script>
-<script src="home.js?v=8"></script>
+<script src="fare.js?v=1"></script>
+<script src="home.js?v=9"></script>
 <script>
 var DAYS=[],PL={},ROUTES=[],FOODK={},COORDS={};
 var api=TC.api;
@@ -511,7 +514,7 @@ function cachePut(){
  var s=TC.getSess();if(!s)return;
  var c=cacheGet()||{email:s.email,data:{}};
  c.me=me;c.trips=trips;c.ts=Date.now();c.data=c.data||{};
- if(trip)c.data[trip.id]={checks:checks,extra:extra,prep:prepItems,memo:memoRow,spends:spends,books:books,money:money,photos:photos};
+ if(trip)c.data[trip.id]={checks:checks,extra:extra,prep:prepItems,memo:memoRow,spends:spends,books:books,money:money,photos:photos,fares:fares};
  lset("fk_cache",c);
 }
 var role={off:[],plan:-1,money:-1},modeFor=null;
@@ -577,11 +580,11 @@ function renderTripSel(){
 function selectTrip(id){
  trip=trips.filter(function(t){return t.id===id})[0]||null;
  checks={};extra=[];prepItems=[];prepReady=false;prepErr="";prepEditId=null;addOpen=null;imapOpen=false;editOn=false;editId=null;infoSig="\u0002";
- MONEY.load(null);PHOTO.load(null);
+ MONEY.load(null);PHOTO.load(null);FARE.load(null);
  if(trip){
   lset("fk_trip",trip.id);
   var c=cacheGet(),d=c&&c.data&&c.data[trip.id];
-  if(d){checks=d.checks||{};extra=d.extra||[];prepItems=d.prep||[];prepReady=true;sortPrep();MONEY.load(d);PHOTO.load(d)}
+  if(d){checks=d.checks||{};extra=d.extra||[];prepItems=d.prep||[];prepReady=true;sortPrep();MONEY.load(d);PHOTO.load(d);FARE.load(d)}
   if(window.memoLoad)memoLoad(d&&d.memo||null);
   loadSched();
   var t=todayIdx();curDay=t>=0?t:lget("fk_day_"+trip.id,0);
@@ -614,7 +617,7 @@ function pull(){
 function pullNow(){
  if(!trip)return Promise.resolve();
  var id=trip.id,q="&"+tq(),s=seq;
- var tasks=[api("fk_checks?select=key,done"+q),api("fk_extra?select=id,label,done&order=id"+q),pullTrips(),MONEY.pull(),PHOTO.pull()];
+ var tasks=[api("fk_checks?select=key,done"+q),api("fk_extra?select=id,label,done&order=id"+q),pullTrips(),MONEY.pull(),PHOTO.pull(),FARE.pull()];
  if(!prepLive||!prepReady||prepStale)tasks.push(pullPrep());
  return Promise.all(tasks).then(function(r){
   if(s!==seq||!trip||trip.id!==id)return;
