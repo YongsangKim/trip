@@ -67,7 +67,8 @@ function plan(){
   return '<div class="hdue">'+(i+1)+'일차'+(trip.start_date?" · "+esc(TC.dayLabel(trip.start_date,i)):"")+(x.title?" · "+esc(x.title):"")+'</div>'+(x.items.map(function(a){return '<div class="hr"><time>'+esc(a.t)+'</time><div><b>'+esc(a.title)+'</b></div></div>'}).join("")||'<div class="small" style="margin:4px 0">아직 비어 있어요.</div>')}).join(""));
 }
 function prep(){
- var by={},o=CATS.slice(),l=trip.prep||[];if(!l.length)return "";
+ var by={},o=CATS.slice(),l=trip.prep||[];
+ if(!l.some(function(p){return p.done||(trip.members||[]).indexOf(p.owner)>=0}))return card("준비물","","<div class=\"small\" style=\"margin:0\">준비물은 아직 정하는 중이에요. 정해지면 여기에 나와요.</div>");
  l.forEach(function(p){var c=p.category||"기타";if(o.indexOf(c)<0)o.push(c);(by[c]=by[c]||[]).push(p)});
  return card("준비물",l.length+"개",o.filter(function(c){return by[c]}).map(function(c){
   return '<div class="hdue">'+esc(c)+'</div>'+by[c].map(function(p){
