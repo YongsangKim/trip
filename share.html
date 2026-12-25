@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f2329">
+<meta property="og:title" content="같이 가는 여행">
+<meta property="og:description" content="항공권 가격, 일정, 준비물을 볼 수 있어요.">
+<meta property="og:image" content="https://yongsangkim.github.io/trip/icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>같이 가는 여행</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2328;--sub:#6b7078;--line:#e7e3da;--acc:#c8572a;--dark:#1f2329;--ok:#2e7d4f}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--card:#1f2227;--ink:#eceae4;--sub:#9aa0a8;--line:#31353b;--acc:#ec8a5f;--dark:#0f1114;--ok:#6cc58d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding-bottom:40px}
+header{background:var(--dark);color:#fff;padding:24px 18px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+header>div:first-child{min-width:0}
+h1{margin:0 0 2px;font-size:26px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.who{color:#c9ccd1;font-size:14px}
+.hbig{flex:none;font-size:32px;font-weight:800;line-height:1;text-align:right;white-space:nowrap}.hbig small{display:block;font-size:12.5px;font-weight:600;color:#c9ccd1;margin-bottom:5px}
+main{padding:14px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:16px}
+.hh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hh span{font-size:13px;color:var(--sub);font-weight:600}
+.small{color:var(--sub);font-size:13px;margin-top:8px}
+.mtags{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.mtags li{padding:8px 14px;border-radius:20px;background:var(--bg);font-size:15px;line-height:1.4;overflow-wrap:anywhere}.mtags span{margin-left:4px;color:var(--acc);font-size:13.5px;font-weight:700}
+.hdue{margin:12px 0 0;font-size:14px;font-weight:700;color:var(--sub)}.hdue+.hr{border-top:0}
+.hr{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 0;border-top:1px solid var(--line)}
+.hr>div{flex:1;min-width:0}.hr b{display:block;font-size:15.5px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}.hr small{display:block;font-size:13px;color:var(--sub);line-height:1.45}
+.hr time{flex:none;width:48px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.hr>strong{flex:none;font-size:15.5px}.hr>em{flex:none;font-style:normal;font-size:13.5px;font-weight:700;color:var(--acc)}.hr>em.n{color:var(--sub);font-weight:600}
+.hr.dn b{color:var(--sub);text-decoration:line-through}.hr.dn>em{color:var(--ok)}
+.mbig{font-size:26px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.mbig small{font-size:14.5px;font-weight:600;color:var(--sub)}
+.hdt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14.5px;color:var(--acc)}
+.fc{position:relative;margin:12px 0 10px;touch-action:pan-y}.fc svg{display:block;width:100%;height:auto;overflow:visible}.fc text{font-size:12px;fill:var(--sub);font-variant-numeric:tabular-nums}.fg{stroke:var(--line);stroke-width:1}.fx{stroke:var(--sub);stroke-width:1}.fl{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.fd{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.ftip{position:absolute;top:-10px;z-index:1;padding:4px 10px;border-radius:9px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}.fdf{display:block;font-size:14.5px}.fdf.dn{color:var(--ok)}
+.ebtn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:6px 12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1 id="title">같이 가는 여행</h1><div class="who" id="who"></div></div><div class="hbig" id="big" hidden></div></header>
+<main id="main"><div class="card">불러오는 중…</div></main>
+</div>
+<script src="trip-core.js?v=8"></script>
+<script src="fare.js?v=4"></script>
+<script>
+var trip=null,CATS=["출발 전 확인","서류·통신","가방·지갑","전자기기","세면·위생","약·상비품","의류·신발·소품"];
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function card(t,sub,body){return '<div class="card"><h3 class="hh">'+t+(sub?'<span>'+sub+'</span>':'')+'</h3>'+body+'</div>'}
+function people(){
+ var m=trip.members||[],r=TC.roles(trip.header,m.length);
+ return m.length?card("함께 가는 사람",m.length+"명",'<ul class="mtags">'+m.map(function(n,i){
+  var t=[r.plan===i?"일정 담당":"",r.money===i?"총무":""].filter(Boolean).join(" · ");
+  return '<li><b>'+esc(n)+'</b>'+(t?' <span>'+t+'</span>':'')+'</li>'}).join("")+'</ul>'):"";
+}
+function plan(){
+ var d=trip.days||[],n=d.reduce(function(a,x){return a+x.items.length},0);
+ if(!n)return card("일정","",'<div class="small" style="margin:0">일정은 아직 짜는 중이에요. 정해지면 여기에 나와요.</div>');
+ return card("일정","",d.map(function(x,i){
+  return '<div class="hdue">'+(i+1)+'일차'+(trip.start_date?" · "+esc(TC.dayLabel(trip.start_date,i)):"")+(x.title?" · "+esc(x.title):"")+'</div>'+(x.items.map(function(a){return '<div class="hr"><time>'+esc(a.t)+'</time><div><b>'+esc(a.title)+'</b></div></div>'}).join("")||'<div class="small" style="margin:4px 0">아직 비어 있어요.</div>')}).join(""));
+}
+function prep(){
+ var by={},o=CATS.slice(),l=trip.prep||[];if(!l.length)return "";
+ l.forEach(function(p){var c=p.category||"기타";if(o.indexOf(c)<0)o.push(c);(by[c]=by[c]||[]).push(p)});
+ return card("준비물",l.length+"개",o.filter(function(c){return by[c]}).map(function(c){
+  return '<div class="hdue">'+esc(c)+'</div>'+by[c].map(function(p){
+   var own=(trip.members||[]).indexOf(p.owner)>=0?p.owner:"",t=p.done?(own?own+" 완료":"완료"):p.mode==="both"?"각자 챙기기":own?own+" 담당":"담당 미정";
+   return '<div class="hr'+(p.done?" dn":"")+'"><div><b>'+esc(p.title)+'</b></div><em'+(p.done||own&&p.mode!=="both"?'':' class="n"')+'>'+esc(t)+'</em></div>'}).join("")}).join(""));
+}
+function render(){$("main").innerHTML=people()+FARE.card()+plan()+prep()+'<div class="small" style="text-align:center">보기 전용 링크예요. 고치거나 체크할 수는 없어요.</div>'}
+function msg(t,retry){$("main").innerHTML='<div class="card">'+t+(retry?'<button type="button" class="ebtn" id="again">다시 시도</button>':'')+'</div>'}
+function load(){
+ var k=(location.hash||"").slice(1);
+ if(!/^[0-9a-f]{32}$/.test(k)){msg("링크 주소가 완전하지 않아요. 받은 링크를 다시 눌러 주세요.");return}
+ fetch(TC.SB_URL+"/rest/v1/rpc/fk_share_view",{method:"POST",headers:{apikey:TC.SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:k})}).then(function(r){
+  if(!r.ok)throw new Error(r.status);return r.json();
+ }).then(function(t){
+  if(!t){msg("더 이상 볼 수 없는 링크예요. 보내 준 사람에게 물어봐 주세요.");return}
+  trip=t;FARE.load(t);
+  $("title").textContent=document.title=t.title||"같이 가는 여행";
+  $("who").textContent=TC.headerView(t.header,t).who;
+  var n=TC.dayDiff(TC.nowIn("Asia/Seoul").ymd,t.start_date),b=$("big");
+  b.hidden=!(n>=0);b.innerHTML="<small>출발까지</small>"+(n?"D-"+n:"오늘");
+  render();
+ }).catch(function(){msg("불러오지 못했어요. 인터넷 연결을 확인해 주세요.",true)});
+}
+document.addEventListener("click",function(e){
+ if(e.target.id==="again")load();
+ else if(e.target.closest('[data-h="fare"]')){e.preventDefault();FARE.toggle();render()}
+});
+window.addEventListener("hashchange",load);
+load();
+</script>
+</body>
+</html>

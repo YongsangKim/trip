@@ -1,4 +1,4 @@
-var CACHE="fk-cache-v26";
+var CACHE="fk-cache-v27";
 var PRE=["./","index.html","trip-core.js","phrases.js","fare.js","home.js","money.js","photos.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",function(e){
  e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(PRE.map(function(u){return c.add(u).catch(function(){})}))}).then(function(){return self.skipWaiting()}));
@@ -19,7 +19,7 @@ function networkFirst(req,key){
 self.addEventListener("fetch",function(e){
  var req=e.request,u=new URL(req.url);
  if(req.method!=="GET"||u.origin!==location.origin)return;
- if(/\/(admin|privacy)\.html$/.test(u.pathname))return;
+ if(/\/(admin|privacy|share)\.html$/.test(u.pathname))return;
  if(req.mode==="navigate"||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(networkFirst(req,"index.html"));return}
  if(/\/trip-core\.js$/.test(u.pathname)){e.respondWith(networkFirst(req,"trip-core.js"));return}
  if(/\/photos\.js$/.test(u.pathname)){e.respondWith(networkFirst(req,"photos.js"));return}
