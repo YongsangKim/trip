@@ -1,4 +1,4 @@
-var CACHE="fk-cache-v27";
+var CACHE="fk-cache-v28";
 var PRE=["./","index.html","trip-core.js","phrases.js","fare.js","home.js","money.js","photos.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",function(e){
  e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(PRE.map(function(u){return c.add(u).catch(function(){})}))}).then(function(){return self.skipWaiting()}));

@@ -8,6 +8,8 @@ function n(){return +conf().n||1}
 function rows(){
  return fares.filter(function(r){return r.out_date===trip.start_date&&r.in_date===trip.end_date&&+r.n===n()}).sort(function(a,b){return a.day<b.day?-1:1});
 }
+/* 그래프와 날짜별 목록은 마지막 기록부터 90일만. 기록과 지금까지 최저는 전체를 쓴다 */
+function recent(ok){return ok.filter(function(r){return TC.dayDiff(r.day,ok[ok.length-1].day)<=90})}
 function pull(){
  if(!conf())return Promise.resolve();
  var id=trip.id;
@@ -20,12 +22,12 @@ function pts(ok){
  var lo=Math.min.apply(null,ok.map(function(r){return r.price})),hi=Math.max.apply(null,ok.map(function(r){return r.price})),span=TC.dayDiff(ok[0].day,ok[ok.length-1].day)||1;
  return ok.map(function(r){return{x:+(L+R+(W-L-2*R)*TC.dayDiff(ok[0].day,r.day)/span).toFixed(1),y:+(hi===lo?(T+H-B)/2:T+(H-T-B)*(hi-r.price)/(hi-lo)).toFixed(1),r:r}});
 }
-function chart(ok){
+function chart(ok,cut){
  if(ok.length<2)return '<div class="small" style="margin:8px 0">하루 더 모이면 그래프가 나와요.</div>';
  var p=pts(ok),z=p[p.length-1],lo=Math.min.apply(null,ok.map(function(r){return r.price})),hi=Math.max.apply(null,ok.map(function(r){return r.price}));
  var line=function(y,v,up){return '<path class="fg" d="M0 '+y+'H'+W+'"/><text x="0" y="'+(up?y-6:y+15)+'">'+v+'</text>'};
  return '<div class="fc"><div class="ftip" hidden></div><svg viewBox="0 0 '+W+' '+(H+14)+'" role="img" aria-label="'+esc(md(ok[0].day)+"부터 "+md(z.r.day)+"까지 가격 변화. 가장 쌀 때 "+won(lo)+", 가장 비쌀 때 "+won(hi))+'">'
-  +(hi===lo?"":line(T,"최고 "+won(hi),true)+line(H-B,"최저 "+won(lo),false))
+  +(hi===lo?"":line(T,(cut?"3개월 ":"")+"최고 "+won(hi),true)+line(H-B,(cut?"3개월 ":"")+"최저 "+won(lo),false))
   +'<path class="fx" d="M0 0V0"/><path class="fl" d="M'+p.map(function(q){return q.x+" "+q.y}).join("L")+'"/><circle class="fd" cx="'+z.x+'" cy="'+z.y+'" r="5"/>'
   +'<text x="0" y="'+(H+10)+'">'+esc(md(ok[0].day))+'</text><text x="'+W+'" y="'+(H+10)+'" text-anchor="end">'+esc(md(z.r.day))+'</text></svg></div>';
 }
@@ -58,13 +60,13 @@ function card(){
  h+='<div class="small" style="margin:-4px 0 8px">'+esc(f.from+" ↔ "+f.to+" · "+TC.fmtRange(trip.start_date,trip.end_date))+'</div>';
  if(!z)h+='<div class="small" style="margin:0">'+esc(last&&last.note?last.note+". 매일 아침 다시 확인해요.":"아직 기록이 없어요. 매일 아침 가격을 받아 여기에 쌓아요.")+'</div>';
  else{
-  var lo=ok.reduce(function(a,r){return r.price<=a.price?r:a});
+  var rc=recent(ok),lo=ok.reduce(function(a,r){return r.price<=a.price?r:a});
   h+='<div class="mbig">'+won(z.price)+(n()>1?' <small style="white-space:nowrap">1인 '+won(z.price/n())+'</small>':'')+'</div>'+diff(ok)
    +'<div class="small" style="margin:2px 0 0">'+esc(md(z.day)+" 확인"+(ok.length>1?" · 지금까지 최저 "+won(lo.price)+" · "+md(lo.day):""))+'</div>'
-   +(last!==z&&last.note?'<div class="small" style="margin:2px 0 0">'+esc(md(last.day)+": "+last.note)+'</div>':'')+chart(ok)+past(ok);
+   +(last!==z&&last.note?'<div class="small" style="margin:2px 0 0">'+esc(md(last.day)+": "+last.note)+'</div>':'')+chart(rc,rc.length<ok.length)+past(rc);
   if((z.offers||[]).length)h+=z.offers.slice(0,4).map(function(o){return '<div class="hr"><div><b>'+esc(o.a||"항공사")+'</b><small>가는 편 '+esc([o.no,o.dep&&o.arr?o.dep+" → "+o.arr:""].filter(Boolean).join(" · "))+'</small></div><strong>'+won(o.p)+'</strong></div>'}).join("");
   h+=via(all,z);
-  if(ok.length>1)h+='<details class="hdt"'+(open?" open":"")+'><summary data-h="fare">날짜별 가격 '+(open?"접기":"보기")+'</summary>'+ok.slice().reverse().map(function(r){return '<div class="hr"><div>'+esc(md(r.day))+(r===lo?" · 최저":"")+'</div><strong>'+won(r.price)+'</strong></div>'}).join("")+'</details>';
+  if(rc.length>1)h+='<details class="hdt"'+(open?" open":"")+'><summary data-h="fare">날짜별 가격 '+(open?"접기":"보기")+'</summary>'+rc.slice().reverse().map(function(r){return '<div class="hr"><div>'+esc(md(r.day))+(r===lo?" · 최저":"")+'</div><strong>'+won(r.price)+'</strong></div>'}).join("")+'</details>';
  }
  var q="Flights from "+f.from+" to "+f.to+" on "+trip.start_date+" through "+trip.end_date+" nonstop "+n()+" adults";
  return h+'<a class="ebtn hgo" href="https://www.google.com/travel/flights?hl=ko&curr=KRW&q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">구글 항공권에서 확인</a><div class="small">실제 결제 가격과 다를 수 있어요. 예약 전에 다시 확인하세요.</div></div>';
@@ -72,7 +74,7 @@ function card(){
 /* 그래프를 누르거나 문지르면 그날 가격을 보여 준다 */
 function move(e){
  var c=e.target.closest&&e.target.closest("#fare .fc");if(!c||!conf())return;
- var s=c.querySelector("svg"),b=s.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,p=pts(rows().filter(function(r){return r.price}));
+ var s=c.querySelector("svg"),b=s.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,p=pts(recent(rows().filter(function(r){return r.price})));
  var q=p.reduce(function(a,o){return Math.abs(o.x-x)<Math.abs(a.x-x)?o:a}),t=c.querySelector(".ftip");
  c.querySelector(".fx").setAttribute("d","M"+q.x+" "+T+"V"+(H-B));
  t.hidden=false;t.textContent=md(q.r.day)+" "+won(q.r.price);
